@@ -90,6 +90,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=0, help="Random seed used for subsampling and initialization.")
     parser.add_argument("--device", type=str, default="cuda:0", help="Torch device used for inference.")
     parser.add_argument(
+        "--shape-decode-input", type=Path, default=None,
+        help="Optional separate NPZ prototype library (e.g. training data). Defaults to --input for legacy compatibility.",
+    )
+    parser.add_argument(
         "--steps",
         type=int,
         default=20,
@@ -1542,8 +1546,14 @@ def main(args: argparse.Namespace | None = None) -> None:
     shape_decode_library = None
     if requested_decode_mode == "input_knn":
         shape_decode_mode = "input_knn"
+        decode_input = getattr(args, "shape_decode_input", None)
+        if decode_input is None:
+            decode_data = data
+        else:
+            with np.load(decode_input, allow_pickle=True) as raw_decode:
+                decode_data = {key: raw_decode[key] for key in raw_decode.files}
         shape_decode_library = _build_input_knn_decode_library(
-            data,
+            decode_data,
             max_candidates=int(args.shape_decode_max_candidates),
             seed=int(args.seed),
         )
@@ -1592,6 +1602,13 @@ def main(args: argparse.Namespace | None = None) -> None:
         sample["sampling_active_diffused_fields"] = np.asarray(active_fields, dtype=object)
         sample["sampling_skipped_diffused_fields"] = np.asarray(skipped_available_fields, dtype=object)
         sample["conditioning_example_index"] = np.asarray(example_index, dtype=np.int64)
+        sample["sampling_seed"] = np.asarray(args.seed + output_index, dtype=np.int64)
+        sample["sampling_model_path"] = np.asarray(str(args.model.resolve()))
+        sample["sampling_input_path"] = np.asarray(str(args.input.resolve()))
+        sample["sampling_decode_input_path"] = np.asarray(str(
+            (getattr(args, "shape_decode_input", None) or args.input).resolve()
+        ))
+        sample["sampling_decode_max_candidates"] = np.asarray(args.shape_decode_max_candidates, dtype=np.int64)
         samples.append(enrich_from_canonical_source(sample, source_samples=source_samples))
 
     args.output.parent.mkdir(parents=True, exist_ok=True)

@@ -10,6 +10,7 @@ paper/
 *.ipynb
 *.html
 graphify-out/
+analyses/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

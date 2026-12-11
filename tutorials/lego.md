@@ -137,9 +137,29 @@ python geqdiff/scripts/evaluate_lego_samples.py \
   --output-json lego/lego_sampled_scaffold_metrics.json
 ```
 
-The primary metrics cover global validity, shape fidelity, dipole fidelity, and
-pose fidelity. Raw and voxelized variants are reported when available. See
-`docs/lego_sampling_metrics.md` for definitions and interpretation.
+That command produces the legacy composite score cards. For paper results, the
+primitive analysis reports valid-like fractions, anchor displacement, shape
+vector RMSE, decoded type/footprint agreement, and dipole direction/magnitude
+errors, with source-level uncertainty. See
+[the analysis workspace](../analyses/lego/README.md) for commands, actual results
+and the audit of the stored experiments. Field skipping is a sampling ablation;
+it does not create a separately trained single-field model.
+
+The [full within-training-range test](../analyses/lego/in_range/README.md)
+freezes 200 new masks, runs four draws under all four sampling regimes and
+exports complete primitive diagnostics and paper replacements. It keeps all
+sequence indices within training support. Its declared relaxed overlap limit
+is 0.10; severe-clash and connectivity rules remain unchanged, and the original
+0.02 classification is retained for comparison.
+
+For a fresh evaluation, freeze decoder exemplars from training examples using
+`--shape-decode-input path/to/training_decoder.npz`. Omitting this argument
+preserves the legacy behavior of deriving exemplars from the conditioning input.
+
+The current dataset builder normalizes `dipole_direction` to unit length while
+retaining varying norms in `brick_dipoles_raw`. Report direction reconstruction
+and distinguish task-target norm error from raw-reference magnitude error;
+these checkpoints do not establish learned generation of raw dipole magnitudes.
 
 ## 7. Visualize
 

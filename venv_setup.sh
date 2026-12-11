@@ -223,6 +223,7 @@ RUNTIME_DEPS=(
   MDAnalysis
   matplotlib
   plotly
+  pytest
 )
 uv pip install --python "${PYTHON_BIN}" "${RUNTIME_DEPS[@]}"
 install_rdkit "${PYTHON_BIN}"

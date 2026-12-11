@@ -25,7 +25,10 @@ Important notes:
 - In `alpha_helix` family mode, helices are sampled with fixed dextrorse handedness and phase-driven periodic brick programs (type + orientation), with collision-safe placement.
 - Current brick policy: alpha helices use a simplified periodic `1x1/1x2` motif; beta-sheet straight segments alternate `1x1/1x2`, and turns use `L-shape`.
 - `shape_features` are direct 16D coefficients (`1x0e + 1x1o + 1x2e + 1x3o`) from role prototypes.
-- `dipole_direction` is a direct 3D vector target (magnitude encoded in vector norm).
+- `dipole_direction` is a direct 3D target normalized to unit length by the
+  diffusion dataset builder; varying raw vector norms are retained separately
+  in `brick_dipoles_raw`. See the [analysis audit](../analyses/lego/AUDIT.md)
+  before interpreting magnitude reconstruction.
 - `sequence_position` is stored and used as node input (positional categorical embedding in model configs).
 - `branch_kind` is emitted per brick by the raw lattice generator and is preserved through diffusion dataset building and model input configs.
 
@@ -47,6 +50,19 @@ Shape decoding during sampling:
 - Optional `keep_original` can keep original type/rotation.
 
 ## Evaluation metrics
+
+For paper analyses, use the primitive-metric pipeline and provenance audit in
+[analyses/lego](../analyses/lego/README.md). The current
+[full within-training-range evaluation](../analyses/lego/in_range/README.md)
+uses `python -m lego.analysis.in_range` (prepare, sample, analyze).
+`python -m lego.analysis` reproduces the historical analyses. The pipeline
+separates intrinsic validity, paired field errors,
+sampling ablations, and validation provenance, and exports CSVs, uncertainty,
+figures and LaTeX. Existing composite score cards remain available for continuity.
+The new primary validity profile allows effective overlap up to 0.10, while
+still rejecting every severe pair and disconnection. Strict 0.02 results are
+retained explicitly. Every new condition stays within trained size and
+sequence-position ranges.
 
 Scoring logic is in [score_utils.py](/home/angiod@usi.ch/GEqDiff/lego/score_utils.py), report script in [evaluate_lego_samples.py](/home/angiod@usi.ch/GEqDiff/geqdiff/scripts/evaluate_lego_samples.py).
 
